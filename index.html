@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>铁山园 · 动作工作室</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script></head>
+<body>
+<header><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.7" stroke-linecap="round"><path d="M3 18L8 9M8 24L18 6M15 26L24 10M23 25L29 14"/></svg>铁山园<span>MOTION STUDIO</span></div>
+<div class="actions"><button id="help">使用说明</button><button class="primary" id="save">导出作品 <span>↗</span></button></div></header>
+<main><section class="left">
+<div id="stage">
+<div class="plate"><small>01　/　CHARACTER</small><h1>千早爱音</h1><span id="en">ANON CHIHAYA</span></div>
+<div class="tools"><button id="angle" title="切换正面、侧面、背面">正面</button><button id="reset" title="重置视角" aria-label="重置视角">⟲</button><button id="full" title="全屏预览" aria-label="全屏预览">⛶</button></div>
+<div id="loading">正在载入角色…</div>
+<div class="foot"><span>拖动旋转　·　滚轮缩放</span><b id="cliptag">UE5　/　WALK</b></div>
+<div id="monitor" hidden><video id="vid" muted playsinline></video><canvas id="dots"></canvas></div>
+</div>
+<div class="timeline">
+<div class="row"><b>动作时间轴</b><output id="time"></output><div class="spacer"></div><select id="speed" aria-label="播放速度"><option value=".25">0.25 ×</option><option value=".5">0.5 ×</option><option value="1" selected>1.0 ×</option><option value="1.5">1.5 ×</option><option value="2">2.0 ×</option></select></div>
+<div class="row control"><button id="prev" aria-label="上一帧">❙◀</button><button id="play" aria-label="播放或暂停">Ⅱ</button><button id="next" aria-label="下一帧">▶❙</button>
+<div class="slider"><input type="range" min="0" max="1000" value="0" id="seek" aria-label="进度"></div><span id="frames"></span></div></div></section>
+<aside>
+<h2>选择角色 <small>CAST / 05</small></h2><div id="cast"></div>
+<hr><h2>动作来源</h2>
+<div id="modes"><button data-m="1" class="on">行走</button><button data-m="0">待机</button><button data-m="2">视频动捕</button></div>
+<div id="drop"><input type="file" id="file" hidden accept="video/*"><button id="pick"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3 15v5h18v-5M12 16V3m-6 6 6-6 6 6"/></svg><strong>导入动作视频</strong><span>拖入或点击选择 · 单人全身</span></button>
+<div id="task" hidden><strong id="name"></strong><progress id="prog" max="1"></progress><button id="cancel">取消识别</button></div></div>
+<div class="row info"><span id="status">仅在此浏览器处理</span><button id="sample">试用示例 ↗</button></div>
+<hr><h2>预览设置</h2>
+<label>骨骼叠加<input id="bones" type="checkbox"></label>
+<label>舞台网格<input id="grid" type="checkbox" checked></label>
+<label id="showref">原片对照<input id="ref" type="checkbox" checked></label>
+<p id="note">行走来自 UE5 采样，包含裙摆与头发的物理动画。</p>
+</aside></main>
+<dialog id="dialog"><form method="dialog"><button class="close" aria-label="关闭">×</button></form><div id="explain"><h2>使用说明</h2>
+<p>选择任意角色，拖动画面查看不同角度。用空格播放或暂停，方向键逐帧检查。</p>
+<p>点击「试用示例」可从校园行走片段重新识别动作。也可以导入本机视频，优先使用单人正面、全身入镜、光线均匀的素材。每次处理前 30 秒，不读取音频。</p>
+<p>动捕按单目姿态估计重建身体和四肢，固定在舞台中心。遮挡、快速转身或手脚出框会降低精度。网页的裙摆跟随使用近似碰撞，UE5 行走回放使用预先采样的布料。</p>
+<p>角色素材 © Bushiroad Games &amp; CraftEgg　·　私有预览<br>Three.js · MediaPipe Pose Landmarker</p></div>
+<div id="formats" hidden><h2>导出作品</h2><p>导出当前角色的完整动作。视频保留当前机位和播放速度，仅录制舞台画面。</p><button class="primary" id="glb">骨骼动画 · GLB</button> <button id="record">无声视频 · WebM</button></div></dialog>
+<div role="status" id="toast" hidden></div><script type="module" src="app.js"></script></body></html>
