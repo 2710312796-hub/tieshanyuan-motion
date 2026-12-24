@@ -33,6 +33,24 @@ export async function readPose(v,progress,signal){
   progress((i+1)/count);
  }
  if(hits<Math.max(4,count*.24))throw Error('没有找到连续的人体动作，请选用清晰的单人全身视频');
+ // Reject brief left/right swaps from a near-frontal view. A real turn
+ // passes through a side view. Preserve those gradual heading changes.
+ const across=f=>f.world[12][0]-f.world[11][0];
+ let rejected=0;
+ const sign=frames.reduce((n,f)=>n+(f?Math.sign(across(f)):0),0)>=0?1:-1;
+ for(let i=0;i<count;){
+  if(!frames[i]||sign*across(frames[i])>.045){i++;continue}
+  let j=i;
+  while(j<count&&(!frames[j]||sign*across(frames[j])<=.045))j++;
+  if(j-i<=fps*.5&&i>0&&j<count&&frames[i-1]&&frames.slice(i,j).some(f=>f&&sign*across(f)<-.11)){
+   const left=frames[i-1],right=frames[j];
+   for(let k=i;k<j;k++){
+    const w=(k-i+1)/(j-i+1);
+    frames[k]={world:left.world.map((pt,h)=>pt.map((x,l)=>x*(1-w)+right.world[h][l]*w)),uv:null};rejected++;
+   }
+  }
+  i=j;
+ }
  // Hold tracking gaps and reduce noise with a confidence-weighted centred filter.
  let last=frames.find(Boolean);
  const filled=frames.map(f=>last=f||last);
@@ -44,7 +62,7 @@ export async function readPose(v,progress,signal){
   }
   return v.divideScalar(sum);
  }));
- return {points:smoothed,overlay:frames.map(f=>f?.uv),hits,count,fps};
+ return {points:smoothed,overlay:frames.map(f=>f?.uv),hits,count,fps,rejected};
 }
 const V=T.Vector3,Q=T.Quaternion,up=new V(0,1,0),front=new V(0,0,-1);
 const mix=(a,b)=>a.clone().lerp(b,.5),sub=(a,b)=>a.clone().sub(b),unit=(a,b)=>sub(a,b).normalize();
@@ -70,7 +88,8 @@ export function makeClip(data,rig,bones){
   const across=unit(a[12],a[11]);
   const twist=new Q().setFromAxisAngle(up,T.MathUtils.clamp(-Math.atan2(across.z,across.x),-1.45,1.45));
   torso.multiply(twist);
-  const half=new Q().slerp(torso,.5);rot(spine,half);rot(chest,half);
+  const pelvis=new Q().slerp(twist,.48);rot(2,pelvis);
+  const half=new Q().slerp(pelvis.clone().invert().multiply(torso),.5);rot(spine,half);rot(chest,half);
   const gaze=align(front,unit(a[0],mix(a[7],a[8])));
   rot(head,new Q().slerp(torso.clone().invert().multiply(gaze),.62));
   const legs=[];let floor=-2;
@@ -90,11 +109,11 @@ export function makeClip(data,rig,bones){
    const leg=s?7:3;
    const thigh=align(bones[leg+1].position,sub(a[25+s],a[23+s]));
    const shin=align(bones[leg+2].position,sub(a[27+s],a[25+s]));
-   rot(leg,thigh);rot(leg+1,thigh.clone().invert().multiply(shin));
+   rot(leg,pelvis.clone().invert().multiply(thigh));rot(leg+1,thigh.clone().invert().multiply(shin));
    const foot=unit(a[31+s],a[29+s]);foot.y*=.35;
    rot(leg+2,shin.clone().invert().multiply(align(front,foot)));
-   const h=bones[leg].position.clone(),k=h.clone().add(bones[leg+1].position.clone().applyQuaternion(thigh)),f=k.clone().add(bones[leg+2].position.clone().applyQuaternion(shin));
-   floor=Math.max(floor,-f.y+.089);legs.push([h,k,f]);
+   const h=bones[leg].position.clone().applyQuaternion(pelvis),k=h.clone().add(bones[leg+1].position.clone().applyQuaternion(thigh)),f=k.clone().add(bones[leg+2].position.clone().applyQuaternion(shin));
+   floor=Math.max(floor,-f.y+.089);legs.push([h,k,f].map(p=>p.clone().applyQuaternion(pelvis.clone().invert())));
   }
   key(1,'position',new V(sway.x,floor-bones[2].position.y,0));
   // Approximate thigh and shin contact for captured poses only.

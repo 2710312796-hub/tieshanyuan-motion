@@ -143,19 +143,21 @@ requestAnimationFrame(render);
 let localURL;
 async function capture(file){
  if(loading||lock||!active)return;
- const src=file?URL.createObjectURL(file):'assets/sample.mp4';
+ let src;
  aborter=new AbortController();loading=true;play=false;syncRef();
  $('task').hidden=false;$('pick').hidden=true;$('name').textContent=file?.name||'校园行走 · 示例';$('prog').value=0;
  $('status').textContent='正在加载识别模型';$('sample').disabled=true;
  const temp=document.createElement('video');temp.muted=true;temp.playsInline=true;
  try{
+  // Use a seekable blob even on a static host without byte-range responses.
+  src=URL.createObjectURL(file||await fetch('assets/sample.mp4').then(r=>r.blob()));
   const wait=until(temp,'loadeddata');temp.src=src;temp.load();await wait;
   const data=await readPose(temp,x=>{$('prog').value=x;$('status').textContent='识别中 '+Math.round(x*100)+'%'},aborter.signal);
   if(aborter.signal.aborted)throw Error('已取消识别');
-  if(localURL)URL.revokeObjectURL(localURL);localURL=file?src:null;
+  if(localURL)URL.revokeObjectURL(localURL);localURL=src;
   const ready=until(v,'loadeddata');v.src=src;v.load();await ready;dots.width=v.videoWidth;dots.height=v.videoHeight;
-  captured=data;$('status').textContent='识别 '+data.hits+' / '+data.count+' 帧';select(2);
- }catch(e){if(file)URL.revokeObjectURL(src);$('status').textContent='未导入新动作';error(e)}
+  captured=data;$('status').textContent='识别 '+data.hits+' / '+data.count+' 帧'+(data.rejected?' · 补间 '+data.rejected:'');select(2);
+ }catch(e){if(src)URL.revokeObjectURL(src);$('status').textContent='未导入新动作';error(e)}
  finally{temp.removeAttribute('src');temp.load();loading=false;$('pick').hidden=false;$('task').hidden=true;$('sample').disabled=false;syncRef()}
 }
 $('file').onchange=()=>{const f=$('file').files[0];if(f)capture(f);$('file').value=''};
